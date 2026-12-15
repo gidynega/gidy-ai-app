@@ -846,13 +846,6 @@ async function sendMessage(e) {
 
     if (isSending) return;
 
-    if (!currentUser) {
-        alert(
-            "Please log in first using the top-right profile icon."
-        );
-        return;
-    }
-
     if (!userInput) return;
 
     const text = userInput.value.trim();
