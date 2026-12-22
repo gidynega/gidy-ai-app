@@ -1,30 +1,59 @@
 
-/* =====================================================
-   GIDY AI - COMPLETE FRONTEND JAVASCRIPT V4.0
-   Features:
+/* =========================================================
+   GIDY AI — COMPLETE FRONTEND JAVASCRIPT V5.0
+
+   FEATURES:
    - Supabase Authentication
    - User Profile Dropdown
    - Conversation History
    - New Conversation
    - Mobile Sidebar Navigation
-   - AI Backend Connection
-   - Animated AI Responses
-   - Attachment Menu
+   - Real-Time AI Response Streaming
+   - JSON Response Compatibility
+   - Multiple File Upload
    - Image, PDF, Document, Audio and Video Selection
-===================================================== */
+   - Markdown Rendering
+   - Learning Suggestions
+   - Attachment Preview
+   ========================================================= */
 
-// =====================================================
+
+// =========================================================
 // 1. CONFIGURATION
-// =====================================================
+// =========================================================
 
-const API_URL =
-    "https://bold-smoke-695fgidy-ai-backend.gidynega.workers.dev";
+const GIDY_CONFIG = {
+    API_URL:
+        "https://bold-smoke-695fgidy-ai-backend.gidynega.workers.dev",
 
-const SUPABASE_URL =
-    "https://gdeekbojxavbrplxwwjd.supabase.co";
+    SUPABASE_URL:
+        "https://gdeekbojxavbrplxwwjd.supabase.co",
+
+    SUPABASE_ANON_KEY:
+        "sb_publishable_RNZ44Wp5_AKFk37YGH7poQ_WbYRkaJY",
+
+    CHAT_ENDPOINT: "/chat",
+
+    STREAM_ENDPOINT: "/chat-stream",
+
+    HISTORY_ENDPOINT: "/history",
+
+    MAX_FILES: 8,
+
+    MAX_FILE_SIZE: 10 * 1024 * 1024,
+
+    MAX_TOTAL_SIZE: 20 * 1024 * 1024
+};
+
+const API_URL = GIDY_CONFIG.API_URL;
+
+const SUPABASE_URL = GIDY_CONFIG.SUPABASE_URL;
 
 const SUPABASE_ANON_KEY =
-    "sb_publishable_RNZ44Wp5_AKFk37YGH7poQ_WbYRkaJY";
+    GIDY_CONFIG.SUPABASE_ANON_KEY;
+
+
+// Initialize Supabase
 
 const supabaseClient = window.supabase
     ? window.supabase.createClient(
@@ -34,13 +63,15 @@ const supabaseClient = window.supabase
     : null;
 
 
-// =====================================================
+// =========================================================
 // 2. DOM ELEMENTS
-// =====================================================
+// =========================================================
 
 const $ = id => document.getElementById(id);
 
+
 // Authentication
+
 const profileMenuBtn = $("profileMenuBtn");
 const authDropdown = $("authDropdown");
 const authEmail = $("authEmail");
@@ -56,14 +87,18 @@ const authMessage = $("authMessage");
 const authForms = $("authForms");
 const userAvatarChar = $("userAvatarChar");
 
+
 // Chat
+
 const chatForm = $("chatForm");
 const userInput = $("userInput");
 const messages = $("messages");
 const welcome = $("welcome");
 const sendBtn = $("sendBtn");
 
+
 // Sidebar
+
 const sidebar = $("sidebar");
 const menuBtn = $("menuBtn");
 const sidebarCloseBtn = $("sidebarCloseBtn");
@@ -72,7 +107,9 @@ const newChat = $("newChat");
 const clearChat = $("clearChat");
 const historyList = $("historyList");
 
+
 // Attachments
+
 const attachmentButton = $("attachmentButton");
 const attachmentOptions = $("attachmentOptions");
 const attachmentPreview = $("attachmentPreview");
@@ -89,84 +126,115 @@ const choosePDF = $("choosePDF");
 const chooseAudio = $("chooseAudio");
 const chooseVideo = $("chooseVideo");
 
-// Other controls
+
+// Voice controls
+
 const voiceButton = $("voiceButton");
 const speakReplies = $("speakReplies");
 
 
-// =====================================================
+// =========================================================
 // 3. APPLICATION STATE
-// =====================================================
+// =========================================================
 
 let currentUser = null;
 
 let conversationId =
-    localStorage.getItem("gidy_ai_current_conversation") ||
-    createId();
+    localStorage.getItem(
+        "gidy_ai_current_conversation"
+    ) || createId();
 
 let attachments = [];
+
 let isSending = false;
+
+let activeStreamController = null;
 
 
 // Generate unique conversation ID
+
 function createId() {
+
     return "gidy-" +
         Date.now() +
         "-" +
         Math.random().toString(36).slice(2, 9);
+
 }
 
 
-// =====================================================
+// =========================================================
 // 4. SIDEBAR NAVIGATION
-// =====================================================
+// =========================================================
 
 function openSidebar() {
+
     sidebar?.classList.add("open");
+
 }
+
 
 function closeSidebar() {
+
     sidebar?.classList.remove("open");
+
 }
 
+
 function toggleSidebar() {
+
     if (!sidebar) return;
 
     sidebar.classList.toggle("open");
+
 }
 
 
-// Main menu button
-menuBtn?.addEventListener("click", (e) => {
+// Open sidebar
+
+menuBtn?.addEventListener("click", e => {
+
     e.stopPropagation();
+
     toggleSidebar();
+
 });
 
 
-// Sidebar close button
-sidebarCloseBtn?.addEventListener("click", (e) => {
+// Close sidebar
+
+sidebarCloseBtn?.addEventListener("click", e => {
+
     e.stopPropagation();
+
     closeSidebar();
+
 });
 
 
-// Close sidebar when tapping outside it
-document.addEventListener("click", (e) => {
+// Close sidebar outside
+
+document.addEventListener("click", e => {
+
     if (
         sidebar?.classList.contains("open") &&
         !sidebar.contains(e.target) &&
-        e.target !== menuBtn
+        !menuBtn?.contains(e.target)
     ) {
+
         closeSidebar();
+
     }
+
 });
 
 
-// =====================================================
+// =========================================================
 // 5. SUPABASE AUTHENTICATION
-// =====================================================
+// =========================================================
 
 function showAuthMessage(message, isError = false) {
+
     if (!authMessage) return;
 
     authMessage.textContent = message;
@@ -174,77 +242,108 @@ function showAuthMessage(message, isError = false) {
     authMessage.style.color = isError
         ? "#ff6b6b"
         : "#65eee4";
+
 }
 
 
 // Update account interface
+
 function updateAccountInterface(user) {
+
     currentUser = user || null;
 
     if (authStatus) {
+
         authStatus.textContent = user
             ? "Signed in: " + user.email
             : "Not signed in";
+
     }
 
     if (userAvatarChar) {
+
         userAvatarChar.textContent = user
             ? user.email.charAt(0).toUpperCase()
             : "👤";
+
     }
 
     if (authForms) {
+
         authForms.hidden = !!user;
+
     }
 
     if (signOutBtn) {
+
         signOutBtn.hidden = !user;
+
     }
+
 }
 
 
 // Open profile dropdown
-profileMenuBtn?.addEventListener("click", (e) => {
+
+profileMenuBtn?.addEventListener("click", e => {
+
     e.stopPropagation();
 
     if (authDropdown) {
-        authDropdown.hidden = !authDropdown.hidden;
+
+        authDropdown.hidden =
+            !authDropdown.hidden;
+
     }
+
 });
 
 
 // Close profile dropdown outside
-document.addEventListener("click", (e) => {
+
+document.addEventListener("click", e => {
+
     if (
         authDropdown &&
         !authDropdown.contains(e.target) &&
         !profileMenuBtn?.contains(e.target)
     ) {
+
         authDropdown.hidden = true;
+
     }
+
 });
 
 
 // CREATE ACCOUNT
+
 signUpBtn?.addEventListener("click", async () => {
+
     if (!supabaseClient) {
+
         return showAuthMessage(
             "Supabase is not loaded.",
             true
         );
+
     }
 
     const email = authEmail?.value.trim();
+
     const password = authPassword?.value;
 
     if (!email || !password) {
+
         return showAuthMessage(
             "Enter your email and password.",
             true
         );
+
     }
 
     try {
+
         const { data, error } =
             await supabaseClient.auth.signUp({
                 email,
@@ -254,40 +353,58 @@ signUpBtn?.addEventListener("click", async () => {
         if (error) throw error;
 
         if (data.session) {
+
             updateAccountInterface(data.user);
-            showAuthMessage("Account created successfully!");
+
+            showAuthMessage(
+                "Account created successfully!"
+            );
+
         } else {
+
             showAuthMessage(
                 "Account created. Check your email to confirm your account."
             );
+
         }
 
     } catch (error) {
+
         showAuthMessage(error.message, true);
+
     }
+
 });
 
 
 // LOGIN
+
 signInBtn?.addEventListener("click", async () => {
+
     if (!supabaseClient) {
+
         return showAuthMessage(
             "Supabase is not loaded.",
             true
         );
+
     }
 
     const email = authEmail?.value.trim();
+
     const password = authPassword?.value;
 
     if (!email || !password) {
+
         return showAuthMessage(
             "Enter your email and password.",
             true
         );
+
     }
 
     try {
+
         const { data, error } =
             await supabaseClient.auth.signInWithPassword({
                 email,
@@ -301,20 +418,28 @@ signInBtn?.addEventListener("click", async () => {
         showAuthMessage("Welcome back!");
 
         if (authDropdown) {
+
             authDropdown.hidden = true;
+
         }
 
     } catch (error) {
+
         showAuthMessage(error.message, true);
+
     }
+
 });
 
 
 // LOGOUT
+
 signOutBtn?.addEventListener("click", async () => {
+
     if (!supabaseClient) return;
 
     try {
+
         const { error } =
             await supabaseClient.auth.signOut();
 
@@ -322,33 +447,45 @@ signOutBtn?.addEventListener("click", async () => {
 
         updateAccountInterface(null);
 
-        showAuthMessage("Signed out successfully.");
+        showAuthMessage(
+            "Signed out successfully."
+        );
 
     } catch (error) {
+
         showAuthMessage(error.message, true);
+
     }
+
 });
 
 
 // PASSWORD RESET
+
 resetPasswordBtn?.addEventListener("click", async () => {
+
     if (!supabaseClient) {
+
         return showAuthMessage(
             "Supabase is not loaded.",
             true
         );
+
     }
 
     const email = authEmail?.value.trim();
 
     if (!email) {
+
         return showAuthMessage(
             "Enter your email first.",
             true
         );
+
     }
 
     try {
+
         const { error } =
             await supabaseClient.auth.resetPasswordForEmail(
                 email
@@ -361,16 +498,22 @@ resetPasswordBtn?.addEventListener("click", async () => {
         );
 
     } catch (error) {
+
         showAuthMessage(error.message, true);
+
     }
+
 });
 
 
 // INITIALIZE AUTHENTICATION
+
 async function initializeAuthentication() {
+
     if (!supabaseClient) return;
 
     try {
+
         const { data, error } =
             await supabaseClient.auth.getSession();
 
@@ -382,53 +525,77 @@ async function initializeAuthentication() {
 
         supabaseClient.auth.onAuthStateChange(
             (_, session) => {
+
                 updateAccountInterface(
                     session?.user || null
                 );
+
             }
         );
 
     } catch (error) {
-        console.error("Authentication error:", error);
+
+        console.error(
+            "Authentication error:",
+            error
+        );
+
     }
+
 }
 
 
-// =====================================================
+// =========================================================
 // 6. CONVERSATION HISTORY
-// =====================================================
+// =========================================================
 
 function getStoredHistory() {
+
     try {
+
         return JSON.parse(
             localStorage.getItem("gidy_ai_sessions") || "[]"
         );
+
     } catch (error) {
+
         console.error("History error:", error);
+
         return [];
+
     }
+
 }
 
 
-// Save conversation
+// SAVE CONVERSATION
+
 function saveConversationToHistory(id, title) {
+
     const sessions = getStoredHistory();
 
     const existingIndex =
         sessions.findIndex(session => session.id === id);
 
     if (existingIndex > -1) {
+
         sessions[existingIndex].title =
             title || sessions[existingIndex].title;
 
         sessions[existingIndex].timestamp = Date.now();
 
     } else {
+
         sessions.unshift({
+
             id,
+
             title: title || "New Chat",
+
             timestamp: Date.now()
+
         });
+
     }
 
     localStorage.setItem(
@@ -437,11 +604,14 @@ function saveConversationToHistory(id, title) {
     );
 
     renderSidebarHistory();
+
 }
 
 
-// Display conversation history
+// DISPLAY CONVERSATION HISTORY
+
 function renderSidebarHistory() {
+
     if (!historyList) return;
 
     historyList.innerHTML = "";
@@ -449,6 +619,7 @@ function renderSidebarHistory() {
     const sessions = getStoredHistory();
 
     if (sessions.length === 0) {
+
         const empty = document.createElement("p");
 
         empty.textContent = "No chat history";
@@ -459,16 +630,22 @@ function renderSidebarHistory() {
         historyList.appendChild(empty);
 
         return;
+
     }
 
     sessions.forEach(session => {
+
         const item = document.createElement("button");
 
         item.type = "button";
 
         item.className =
             "history-item " +
-            (session.id === conversationId ? "active" : "");
+            (
+                session.id === conversationId
+                    ? "active"
+                    : ""
+            );
 
         const titleSpan = document.createElement("span");
 
@@ -490,25 +667,35 @@ function renderSidebarHistory() {
             "Delete conversation"
         );
 
-        deleteBtn.addEventListener("click", (e) => {
+        deleteBtn.addEventListener("click", e => {
+
             e.stopPropagation();
+
             deleteConversationSession(session.id);
+
         });
 
         item.appendChild(titleSpan);
+
         item.appendChild(deleteBtn);
 
         item.addEventListener("click", () => {
+
             loadConversationSession(session.id);
+
         });
 
         historyList.appendChild(item);
+
     });
+
 }
 
 
-// Delete conversation
+// DELETE CONVERSATION
+
 function deleteConversationSession(id) {
+
     const sessions = getStoredHistory().filter(
         session => session.id !== id
     );
@@ -519,15 +706,30 @@ function deleteConversationSession(id) {
     );
 
     if (conversationId === id) {
+
         startNewConversation();
+
     } else {
+
         renderSidebarHistory();
+
     }
+
 }
 
 
-// Load conversation
+// LOAD CONVERSATION
+
 function loadConversationSession(id) {
+
+    if (isSending) {
+
+        alert("Please wait until the current response finishes.");
+
+        return;
+
+    }
+
     conversationId = id;
 
     localStorage.setItem(
@@ -540,16 +742,28 @@ function loadConversationSession(id) {
     closeSidebar();
 
     loadHistory();
+
 }
 
 
-// =====================================================
+// =========================================================
 // 7. NEW CONVERSATION & CLEAR CHAT
-// =====================================================
+// =========================================================
 
 function startNewConversation() {
 
-    // Create a new ID
+    // Stop any previous streaming request
+
+    if (activeStreamController) {
+
+        activeStreamController.abort();
+
+        activeStreamController = null;
+
+    }
+
+    // New conversation ID
+
     conversationId = createId();
 
     localStorage.setItem(
@@ -557,57 +771,96 @@ function startNewConversation() {
         conversationId
     );
 
-    // Clear displayed messages
+    // Clear messages
+
     if (messages) {
+
         messages.innerHTML = "";
+
     }
 
     // Reset attachments
+
     attachments = [];
 
     if (attachmentPreview) {
+
         attachmentPreview.innerHTML = "";
+
     }
 
     if (attachmentOptions) {
+
         attachmentOptions.hidden = true;
+
     }
 
-    // Show welcome screen
+    // Show welcome
+
     if (welcome) {
+
         welcome.style.display = "block";
+
     }
 
     // Reset input
+
     if (userInput) {
+
         userInput.value = "";
+
     }
 
     // Update history
+
     renderSidebarHistory();
 
-    // Return to chat
     closeSidebar();
+
 }
 
 
-// New conversation button
+// NEW CHAT
+
 newChat?.addEventListener("click", () => {
-    startNewConversation();
-});
 
+    if (isSending) {
 
-// Clear current chat
-clearChat?.addEventListener("click", () => {
-    if (confirm("Clear current conversation?")) {
-        startNewConversation();
+        alert("Please wait until the current response finishes.");
+
+        return;
+
     }
+
+    startNewConversation();
+
 });
 
 
-// =====================================================
+// CLEAR CHAT
+
+clearChat?.addEventListener("click", () => {
+
+    if (confirm("Clear current conversation?")) {
+
+        if (isSending) {
+
+            alert("Please wait until the current response finishes.");
+
+            return;
+
+        }
+
+        startNewConversation();
+
+    }
+
+});
+
+
+// =========================================================
 // 8. LEARNING AREA & SUGGESTION BUTTONS
-// =====================================================
+// =========================================================
 
 document.querySelectorAll(
     ".subject-btn, .suggestion"
@@ -619,19 +872,23 @@ document.querySelectorAll(
             button.getAttribute("data-prompt");
 
         if (prompt && userInput) {
+
             userInput.value = prompt;
+
             userInput.focus();
+
         }
 
         closeSidebar();
+
     });
 
 });
 
 
-// =====================================================
+// =========================================================
 // 9. MESSAGE RENDERING
-// =====================================================
+// =========================================================
 
 function renderMessageText(content) {
 
@@ -639,8 +896,8 @@ function renderMessageText(content) {
 
     if (window.marked && window.DOMPurify) {
 
-        return DOMPurify.sanitize(
-            marked.parse(value)
+        return window.DOMPurify.sanitize(
+            window.marked.parse(value)
         );
 
     }
@@ -653,21 +910,27 @@ function renderMessageText(content) {
         /\n/g,
         "<br>"
     );
+
 }
 
 
-// Scroll chat to bottom
+// SCROLL CHAT TO BOTTOM
+
 function scrollToBottom() {
 
     const area = $("chatArea");
 
     if (area) {
+
         area.scrollTop = area.scrollHeight;
+
     }
+
 }
 
 
-// Add message to chat
+// ADD MESSAGE
+
 function addMessage(role, content) {
 
     if (!messages) return null;
@@ -676,14 +939,20 @@ function addMessage(role, content) {
 
     message.className =
         "message " +
-        (role === "user" ? "user-message" : "ai-message");
+        (
+            role === "user"
+                ? "user-message"
+                : "ai-message"
+        );
 
     const avatar = document.createElement("div");
 
     avatar.className = "avatar";
 
     avatar.textContent =
-        role === "user" ? "👤" : "🤖";
+        role === "user"
+            ? "👤"
+            : "🤖";
 
     const contentBox = document.createElement("div");
 
@@ -694,7 +963,9 @@ function addMessage(role, content) {
     name.className = "message-name";
 
     name.textContent =
-        role === "user" ? "You" : "Gidy AI";
+        role === "user"
+            ? "You"
+            : "Gidy AI";
 
     const text = document.createElement("div");
 
@@ -703,64 +974,56 @@ function addMessage(role, content) {
     text.innerHTML = renderMessageText(content);
 
     contentBox.appendChild(name);
+
     contentBox.appendChild(text);
 
     message.appendChild(avatar);
+
     message.appendChild(contentBox);
 
     messages.appendChild(message);
 
     if (welcome) {
+
         welcome.style.display = "none";
+
     }
 
     scrollToBottom();
 
     return text;
+
 }
 
 
-// =====================================================
-// 10. AI RESPONSE STREAMING SIMULATION
-// =====================================================
+// =========================================================
+// 10. RESPONSE DISPLAY
+// =========================================================
+
+// Display a complete response
+
+function displayCompleteResponse(fullText) {
+
+    return addMessage(
+        "assistant",
+        fullText
+    );
+
+}
+
+
+// Compatibility helper for older code
 
 async function streamTextResponse(fullText) {
 
-    const textElement =
-        addMessage("assistant", "");
+    return displayCompleteResponse(fullText);
 
-    if (!textElement) return;
-
-    textElement.classList.add("streaming-cursor");
-
-    const words = String(fullText).split(" ");
-
-    let displayed = "";
-
-    for (let i = 0; i < words.length; i++) {
-
-        displayed +=
-            (i === 0 ? "" : " ") + words[i];
-
-        textElement.innerHTML =
-            renderMessageText(displayed);
-
-        scrollToBottom();
-
-        await new Promise(resolve =>
-            setTimeout(resolve, 35)
-        );
-    }
-
-    textElement.classList.remove("streaming-cursor");
 }
 
 
-
-// =====================================================
-// 11. BACKEND API CONNECTION V5
-// Supports JSON and multipart file uploads
-// =====================================================
+// =========================================================
+// 11. BACKEND API CONNECTION
+// =========================================================
 
 async function apiRequest(path, options = {}) {
 
@@ -772,32 +1035,42 @@ async function apiRequest(path, options = {}) {
     let data;
 
     try {
+
         data = await response.json();
+
     } catch (error) {
+
         throw new Error(
             "The server returned an invalid response."
         );
+
     }
 
     if (!response.ok || data.success === false) {
+
         throw new Error(
-            data.error || "Server error: " + response.status
+            data.error ||
+            "Server error: " + response.status
         );
+
     }
 
     return data;
+
 }
 
-// =====================================================
+
+// =========================================================
 // 12. LOAD CONVERSATION HISTORY FROM BACKEND
-// =====================================================
+// =========================================================
 
 async function loadHistory() {
 
     try {
 
         const data = await apiRequest(
-            "/history?conversationId=" +
+            GIDY_CONFIG.HISTORY_ENDPOINT +
+            "?conversationId=" +
             encodeURIComponent(conversationId)
         );
 
@@ -808,18 +1081,28 @@ async function loadHistory() {
         if (!data.success || !data.messages?.length) {
 
             if (welcome) {
+
                 welcome.style.display = "block";
+
             }
 
             return;
+
         }
 
         if (welcome) {
+
             welcome.style.display = "none";
+
         }
 
         data.messages.forEach(item => {
-            addMessage(item.role, item.content);
+
+            addMessage(
+                item.role,
+                item.content
+            );
+
         });
 
     } catch (error) {
@@ -828,20 +1111,278 @@ async function loadHistory() {
             "No active history found:",
             error
         );
+
     }
+
 }
 
 
+// =========================================================
+// 13. REAL-TIME STREAMING ENGINE
+// =========================================================
 
-// =====================================================
-// 13. SEND MESSAGE TO GIDY AI V5
-// MULTIPLE FILE UPLOAD + TEXT
-// =====================================================
+// Extract text from different SSE event formats
+
+function extractStreamText(payload, eventName = "") {
+
+    if (typeof payload === "string") {
+
+        return payload;
+
+    }
+
+    if (!payload || typeof payload !== "object") {
+
+        return "";
+
+    }
+
+    const type = String(
+        payload.type ||
+        payload.event ||
+        eventName ||
+        ""
+    ).toLowerCase();
+
+    // Error events
+
+    if (
+        type.includes("error") ||
+        payload.error
+    ) {
+
+        const errorMessage =
+            typeof payload.error === "string"
+                ? payload.error
+                : payload.error?.message ||
+                  payload.message ||
+                  "AI streaming failed.";
+
+        throw new Error(errorMessage);
+
+    }
+
+    // Completed events do not contain new text
+
+    if (
+        type.includes("completed") ||
+        type === "done"
+    ) {
+
+        return "";
+
+    }
+
+    // Gemini step.delta format
+
+    if (
+        type.includes("step.delta") ||
+        payload.delta?.text
+    ) {
+
+        return payload.delta?.text || "";
+
+    }
+
+    // Generic backend delta format
+
+    if (
+        type.includes("delta") ||
+        type.includes("text")
+    ) {
+
+        return (
+            payload.text ||
+            payload.delta?.text ||
+            ""
+        );
+
+    }
+
+    // Generic text response
+
+    if (typeof payload.text === "string") {
+
+        return payload.text;
+
+    }
+
+    return "";
+
+}
+
+
+// Process one SSE block
+
+function processSSEBlock(block, onText) {
+
+    if (!block.trim()) return;
+
+    const lines = block.split(/\r?\n/);
+
+    let eventName = "";
+
+    const dataLines = [];
+
+    lines.forEach(line => {
+
+        if (line.startsWith("event:")) {
+
+            eventName = line
+                .slice(6)
+                .trim();
+
+        }
+
+        if (line.startsWith("data:")) {
+
+            dataLines.push(
+                line.slice(5).trim()
+            );
+
+        }
+
+    });
+
+    if (dataLines.length === 0) return;
+
+    const rawData = dataLines.join("\n");
+
+    if (rawData === "[DONE]") return;
+
+    let payload;
+
+    try {
+
+        payload = JSON.parse(rawData);
+
+    } catch (error) {
+
+        // Support plain-text delta events
+
+        if (
+            eventName.includes("delta") ||
+            eventName.includes("text")
+        ) {
+
+            onText(rawData);
+
+        }
+
+        return;
+
+    }
+
+    const textChunk = extractStreamText(
+        payload,
+        eventName
+    );
+
+    if (textChunk) {
+
+        onText(textChunk);
+
+    }
+
+}
+
+
+// READ REAL-TIME STREAM
+
+async function readAIStream(response, onText) {
+
+    if (!response.body) {
+
+        throw new Error(
+            "Your browser does not support response streaming."
+        );
+
+    }
+
+    const reader = response.body.getReader();
+
+    const decoder = new TextDecoder();
+
+    let buffer = "";
+
+    let completeText = "";
+
+    try {
+
+        while (true) {
+
+            const { value, done } = await reader.read();
+
+            if (done) break;
+
+            buffer += decoder.decode(
+                value,
+                { stream: true }
+            );
+
+            // SSE uses blank lines to separate events
+
+            const blocks = buffer.split(/\r?\n\r?\n/);
+
+            buffer = blocks.pop() || "";
+
+            for (const block of blocks) {
+
+                processSSEBlock(block, chunk => {
+
+                    completeText += chunk;
+
+                    onText(chunk);
+
+                });
+
+            }
+
+        }
+
+        // Process any remaining bytes
+
+        buffer += decoder.decode();
+
+        if (buffer.trim()) {
+
+            processSSEBlock(buffer, chunk => {
+
+                completeText += chunk;
+
+                onText(chunk);
+
+            });
+
+        }
+
+    } catch (error) {
+
+        try {
+
+            await reader.cancel();
+
+        } catch (_) {}
+
+        throw error;
+
+    }
+
+    return completeText;
+
+}
+
+
+// =========================================================
+// 14. SEND MESSAGE USING REAL-TIME STREAMING
+// =========================================================
 
 async function sendMessage(e) {
 
     if (e) {
+
         e.preventDefault();
+
     }
 
     if (isSending) return;
@@ -850,97 +1391,145 @@ async function sendMessage(e) {
 
     const text = userInput.value.trim();
 
-    // Check message and attachments
+    // Empty message check
+
     if (!text && attachments.length === 0) {
+
         return;
+
     }
 
-    // Maximum 8 files
-    if (attachments.length > 8) {
-        alert("You can upload a maximum of 8 files.");
+    // Maximum file count
+
+    if (attachments.length > GIDY_CONFIG.MAX_FILES) {
+
+        alert(
+            "You can upload a maximum of 8 files."
+        );
+
         return;
+
     }
 
-    // Maximum 10 MB per file
+    // Maximum individual file size
+
     const oversizedFile = attachments.find(
-        file => file.size > 10 * 1024 * 1024
+        file => file.size > GIDY_CONFIG.MAX_FILE_SIZE
     );
 
     if (oversizedFile) {
+
         alert(
             oversizedFile.name +
             " exceeds the 10 MB file limit."
         );
+
         return;
+
     }
 
-    // Maximum 20 MB total
+    // Maximum total file size
+
     const totalSize = attachments.reduce(
         (total, file) => total + file.size,
         0
     );
 
-    if (totalSize > 20 * 1024 * 1024) {
-        alert("Total attachment size exceeds 20 MB.");
+    if (totalSize > GIDY_CONFIG.MAX_TOTAL_SIZE) {
+
+        alert(
+            "Total attachment size exceeds 20 MB."
+        );
+
         return;
+
     }
+
+    // Preserve files and message for retry
+
+    const selectedFiles = [...attachments];
+
+    const submittedText = text;
+
+    const submittedConversationId = conversationId;
 
     isSending = true;
 
     if (sendBtn) {
+
         sendBtn.disabled = true;
+
         sendBtn.textContent = "…";
+
     }
 
-    // Prepare attachment names for chat display
-    const fileNames = attachments.map(
+    // Display user message
+
+    const fileNames = selectedFiles.map(
         file => "📎 " + file.name
     );
 
     const displayMessage = [
+
         text || "Please analyze my uploaded files.",
+
         ...fileNames
+
     ].join("\n\n");
 
-    addMessage("user", displayMessage);
+    addMessage(
+        "user",
+        displayMessage
+    );
 
     userInput.value = "";
 
     // Save conversation title
+
     const sessions = getStoredHistory();
 
     if (!sessions.some(
-        session => session.id === conversationId
+        session => session.id === submittedConversationId
     )) {
 
         const title = text
             ? text.slice(0, 24) +
               (text.length > 24 ? "..." : "")
-            : attachments[0]?.name || "File conversation";
+            : selectedFiles[0]?.name ||
+              "File conversation";
 
         saveConversationToHistory(
-            conversationId,
+            submittedConversationId,
             title
         );
+
     }
+
+    // Create streaming controller
+
+    activeStreamController = new AbortController();
+
+    let responseElement = null;
 
     try {
 
         // Create multipart request
+
         const formData = new FormData();
 
         formData.append(
             "message",
-            text
+            submittedText
         );
 
         formData.append(
             "conversationId",
-            conversationId
+            submittedConversationId
         );
 
-        // Attach every selected file
-        attachments.forEach(file => {
+        // Attach all selected files
+
+        selectedFiles.forEach(file => {
 
             formData.append(
                 "files",
@@ -950,47 +1539,164 @@ async function sendMessage(e) {
 
         });
 
-        // Send actual files to Cloudflare Worker
-        // IMPORTANT: Do not manually set Content-Type.
-        // Browser automatically adds multipart boundary.
+        // Request real-time streaming
 
-        const data = await apiRequest("/chat", {
+        const response = await fetch(
+            API_URL + GIDY_CONFIG.STREAM_ENDPOINT,
+            {
 
-            method: "POST",
+                method: "POST",
 
-            body: formData
+                body: formData,
 
-        });
+                signal: activeStreamController.signal,
 
-        if (data.reply) {
+                headers: {
 
-            // Files successfully processed.
-            attachments = [];
+                    "Accept": "text/event-stream"
 
-            if (attachmentPreview) {
-                attachmentPreview.innerHTML = "";
+                }
+
             }
+        );
 
-            await streamTextResponse(data.reply);
+        // Handle unsuccessful response
 
-            // Inform user about unsupported files
-            if (
-                data.unsupported &&
-                data.unsupported.length > 0
-            ) {
+        if (!response.ok) {
 
-                addMessage(
-                    "assistant",
-                    "⚠️ These files were not processed: " +
-                    data.unsupported.join(", ")
+            let errorMessage =
+                "Server error: " + response.status;
+
+            try {
+
+                const errorData = await response.json();
+
+                errorMessage =
+                    errorData.error || errorMessage;
+
+            } catch (_) {}
+
+            throw new Error(errorMessage);
+
+        }
+
+        // Create assistant message area
+
+        responseElement = addMessage(
+            "assistant",
+            ""
+        );
+
+        if (!responseElement) {
+
+            throw new Error(
+                "Unable to display the AI response."
+            );
+
+        }
+
+        responseElement.classList.add(
+            "streaming-cursor"
+        );
+
+        let streamedText = "";
+
+        const contentType =
+            response.headers.get("content-type") || "";
+
+        // Support JSON response for compatibility
+
+        if (
+            contentType.includes("application/json")
+        ) {
+
+            const data = await response.json();
+
+            if (data.success === false) {
+
+                throw new Error(
+                    data.error || "AI request failed."
                 );
 
             }
 
+            streamedText =
+                data.reply ||
+                data.response ||
+                "";
+
+            if (!streamedText) {
+
+                throw new Error(
+                    "No response received from Gidy AI."
+                );
+
+            }
+
+            responseElement.innerHTML =
+                renderMessageText(streamedText);
+
         } else {
 
+            // REAL-TIME SSE STREAMING
+
+            streamedText = await readAIStream(
+                response,
+                chunk => {
+
+                    responseElement.dataset.rawText =
+                        (responseElement.dataset.rawText || "") +
+                        chunk;
+
+                    responseElement.innerHTML =
+                        renderMessageText(
+                            responseElement.dataset.rawText
+                        );
+
+                    scrollToBottom();
+
+                }
+            );
+
+        }
+
+        responseElement.classList.remove(
+            "streaming-cursor"
+        );
+
+        if (!streamedText.trim()) {
+
             throw new Error(
-                "No response received from Gidy AI."
+                "Gidy AI returned an empty response."
+            );
+
+        }
+
+        // Clear attachments only after success
+
+        attachments = [];
+
+        if (attachmentPreview) {
+
+            attachmentPreview.innerHTML = "";
+
+        }
+
+        // Unsupported files warning
+
+        // SSE responses may not contain this metadata.
+        // The JSON compatibility response can contain it.
+
+        if (
+            typeof data !== "undefined" &&
+            data.unsupported &&
+            data.unsupported.length > 0
+        ) {
+
+            addMessage(
+                "assistant",
+                "⚠️ These files were not processed: " +
+                data.unsupported.join(", ")
             );
 
         }
@@ -998,31 +1704,79 @@ async function sendMessage(e) {
     } catch (error) {
 
         console.error(
-            "Gidy AI upload error:",
+            "Gidy AI streaming error:",
             error
         );
 
-        addMessage(
-            "assistant",
-            "⚠️ " + error.message +
-            "\n\nYour attachments are still selected. You can try again."
-        );
+        if (responseElement) {
+
+            responseElement.classList.remove(
+                "streaming-cursor"
+            );
+
+            if (
+                responseElement.dataset.rawText
+            ) {
+
+                responseElement.innerHTML =
+                    renderMessageText(
+                        responseElement.dataset.rawText
+                    );
+
+            } else {
+
+                responseElement.innerHTML =
+                    renderMessageText(
+                        "⚠️ " + error.message
+                    );
+
+            }
+
+        } else {
+
+            addMessage(
+                "assistant",
+                "⚠️ " + error.message
+            );
+
+        }
+
+        // Restore the user's text for retry
+
+        if (
+            userInput &&
+            !userInput.value.trim()
+        ) {
+
+            userInput.value = submittedText;
+
+        }
 
     } finally {
 
         isSending = false;
 
+        activeStreamController = null;
+
         if (sendBtn) {
+
             sendBtn.disabled = false;
+
             sendBtn.hidden = false;
+
             sendBtn.textContent = "➤";
+
         }
 
     }
+
 }
 
 
-// Chat form submission
+// =========================================================
+// 15. CHAT FORM EVENTS
+// =========================================================
+
 chatForm?.addEventListener(
     "submit",
     sendMessage
@@ -1030,7 +1784,8 @@ chatForm?.addEventListener(
 
 
 // Press Enter to send
-userInput?.addEventListener("keydown", (e) => {
+
+userInput?.addEventListener("keydown", e => {
 
     if (
         e.key === "Enter" &&
@@ -1040,17 +1795,19 @@ userInput?.addEventListener("keydown", (e) => {
         e.preventDefault();
 
         sendMessage();
+
     }
 
 });
 
 
-// =====================================================
-// 14. ATTACHMENT MENU
-// =====================================================
+// =========================================================
+// 16. ATTACHMENT MENU
+// =========================================================
 
 // Open and close attachment menu
-attachmentButton?.addEventListener("click", (e) => {
+
+attachmentButton?.addEventListener("click", e => {
 
     e.preventDefault();
 
@@ -1060,11 +1817,13 @@ attachmentButton?.addEventListener("click", (e) => {
 
     attachmentOptions.hidden =
         !attachmentOptions.hidden;
+
 });
 
 
-// Close attachment menu when tapping outside
-document.addEventListener("click", (e) => {
+// Close attachment menu outside
+
+document.addEventListener("click", e => {
 
     if (
         attachmentOptions &&
@@ -1074,27 +1833,35 @@ document.addEventListener("click", (e) => {
     ) {
 
         attachmentOptions.hidden = true;
+
     }
+
 });
 
-// =====================================================
-// 15. OPEN FILE PICKERS
-// =====================================================
+
+// =========================================================
+// 17. OPEN FILE PICKERS
+// =========================================================
 
 chooseImage?.addEventListener("click", () => {
 
     if (attachmentOptions) {
+
         attachmentOptions.hidden = true;
+
     }
 
     imageInput?.click();
+
 });
 
 
 chooseCamera?.addEventListener("click", () => {
 
     if (attachmentOptions) {
+
         attachmentOptions.hidden = true;
+
     }
 
     if (imageInput) {
@@ -1105,42 +1872,54 @@ chooseCamera?.addEventListener("click", () => {
         );
 
         imageInput.click();
+
     }
+
 });
 
 
 choosePDF?.addEventListener("click", () => {
 
     if (attachmentOptions) {
+
         attachmentOptions.hidden = true;
+
     }
 
     pdfInput?.click();
+
 });
 
 
 chooseAudio?.addEventListener("click", () => {
 
     if (attachmentOptions) {
+
         attachmentOptions.hidden = true;
+
     }
 
     audioInput?.click();
+
 });
 
 
 chooseVideo?.addEventListener("click", () => {
 
     if (attachmentOptions) {
+
         attachmentOptions.hidden = true;
+
     }
 
     videoInput?.click();
+
 });
 
-// =====================================================
-// 16. FILE SELECTION & PREVIEW
-// =====================================================
+
+// =========================================================
+// 18. FILE SELECTION & PREVIEW
+// =========================================================
 
 function handleFileSelection(inputElement) {
 
@@ -1154,7 +1933,34 @@ function handleFileSelection(inputElement) {
 
         files.forEach(file => {
 
+            // Prevent exceeding file count
+
+            if (
+                attachments.length >= GIDY_CONFIG.MAX_FILES
+            ) {
+
+                alert(
+                    "You can upload a maximum of 8 files."
+                );
+
+                return;
+
+            }
+
+            // Prevent duplicate file selection
+
+            const alreadySelected = attachments.some(
+                existing =>
+                    existing.name === file.name &&
+                    existing.size === file.size &&
+                    existing.lastModified === file.lastModified
+            );
+
+            if (alreadySelected) return;
+
             attachments.push(file);
+
+            // Display preview
 
             if (attachmentPreview) {
 
@@ -1167,19 +1973,26 @@ function handleFileSelection(inputElement) {
                     "📎 " + file.name;
 
                 attachmentPreview.appendChild(chip);
+
             }
+
         });
 
-        // Reset file input for future selection
+        // Reset input
+
         inputElement.value = "";
 
-        // Camera capture should not remain enabled
+        // Reset camera capture
+
         inputElement.removeAttribute("capture");
+
     });
+
 }
 
 
 // Connect all file inputs
+
 [
     imageInput,
     pdfInput,
@@ -1189,37 +2002,55 @@ function handleFileSelection(inputElement) {
 
 ].forEach(handleFileSelection);
 
-// =====================================================
-// 17. INITIALIZE APPLICATION
-// =====================================================
+
+// =========================================================
+// 19. INITIALIZE APPLICATION
+// =========================================================
 
 function initializeGidyAI() {
 
+    // Render local conversation history
+
     renderSidebarHistory();
+
+    // Load current conversation
 
     loadHistory();
 
+    // Initialize Supabase
+
     initializeAuthentication();
 
-    // Ensure attachment menu starts closed
+    // Close attachment menu initially
+
     if (attachmentOptions) {
+
         attachmentOptions.hidden = true;
+
     }
 
-    // Ensure send button is visible and enabled
+    // Enable send button
+
     if (sendBtn) {
+
         sendBtn.hidden = false;
+
         sendBtn.disabled = false;
+
         sendBtn.textContent = "➤";
+
     }
+
 }
 
 
-// Start application
+// =========================================================
+// 20. START APPLICATION
+// =========================================================
+
 initializeGidyAI();
 
 
-/* =====================================================
-   END OF GIDY AI FRONTEND JAVASCRIPT V4.0
-===================================================== */
-
+// =========================================================
+// END OF GIDY AI FRONTEND JAVASCRIPT V5.0
+// =========================================================
