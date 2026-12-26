@@ -268,29 +268,45 @@ initGidyNavigation();
 
 function openSidebar() {
 
+    if (sidebar?.classList.contains("open")) return;
+
+    openGidyOverlay("sidebar");
+
     sidebar?.classList.add("open");
 
 }
 
-
 function closeSidebar() {
 
-    sidebar?.classList.remove("open");
+    if (!sidebar?.classList.contains("open")) return;
+
+    if (history.state?.overlay === "sidebar") {
+
+        closeGidyOverlay("sidebar");
+
+    } else {
+
+        sidebar.classList.remove("open");
+
+    }
 
 }
-
 
 function toggleSidebar() {
 
-    if (!sidebar) return;
+    if (sidebar?.classList.contains("open")) {
 
-    sidebar.classList.toggle("open");
+        closeSidebar();
+
+    } else {
+
+        openSidebar();
+
+    }
 
 }
 
-
 // Open sidebar
-
 menuBtn?.addEventListener("click", e => {
 
     e.stopPropagation();
@@ -299,9 +315,7 @@ menuBtn?.addEventListener("click", e => {
 
 });
 
-
 // Close sidebar
-
 sidebarCloseBtn?.addEventListener("click", e => {
 
     e.stopPropagation();
@@ -310,9 +324,7 @@ sidebarCloseBtn?.addEventListener("click", e => {
 
 });
 
-
 // Close sidebar outside
-
 document.addEventListener("click", e => {
 
     if (
