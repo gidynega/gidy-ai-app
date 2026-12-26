@@ -168,60 +168,98 @@ function createId() {
 // =========================================================
 
 const GIDY_NAV = {
-    initialized: false,
-    handlingPopstate: false
+    initialized: false
 };
 
+// Open an overlay and create a browser history entry
+function openGidyOverlay(name) {
+
+    if (
+        history.state?.gidyAI &&
+        history.state.overlay === name
+    ) return;
+
+    history.pushState(
+        {
+            gidyAI: true,
+            screen: "chat",
+            overlay: name
+        },
+        "",
+        location.href
+    );
+
+}
+
+// Close an overlay using browser history
+function closeGidyOverlay(name) {
+
+    if (
+        history.state?.gidyAI &&
+        history.state.overlay === name
+    ) {
+
+        history.back();
+
+    }
+
+}
+
+// Synchronize menus with the current history state
+function syncGidyNavigation() {
+
+    const overlay = history.state?.gidyAI
+        ? history.state.overlay
+        : null;
+
+    if (sidebar) {
+        sidebar.classList.toggle(
+            "open",
+            overlay === "sidebar"
+        );
+    }
+
+    if (authDropdown) {
+        authDropdown.hidden =
+            overlay !== "profile";
+    }
+
+    if (attachmentOptions) {
+        attachmentOptions.hidden =
+            overlay !== "attachment";
+    }
+
+}
+
+// Initialize navigation
 function initGidyNavigation() {
 
     if (GIDY_NAV.initialized) return;
 
     GIDY_NAV.initialized = true;
 
-    // Create initial navigation state
     if (!history.state?.gidyAI) {
+
         history.replaceState(
-            { gidyAI: true, screen: "chat" },
+            {
+                gidyAI: true,
+                screen: "chat",
+                overlay: null
+            },
             "",
             location.href
         );
+
     }
 
-    // Handle Android and browser Back
     window.addEventListener("popstate", () => {
 
-        // Close sidebar first
-        if (sidebar?.classList.contains("open")) {
-            closeSidebar();
-            return;
-        }
-
-        // Close profile dropdown
-        if (authDropdown && !authDropdown.hidden) {
-            authDropdown.hidden = true;
-            return;
-        }
-
-        // Close attachment menu
-        if (attachmentOptions && !attachmentOptions.hidden) {
-            attachmentOptions.hidden = true;
-            return;
-        }
-
-        // Return to the main chat state
-        if (!history.state?.gidyAI) {
-            history.replaceState(
-                { gidyAI: true, screen: "chat" },
-                "",
-                location.href
-            );
-        }
+        syncGidyNavigation();
 
     });
 
 }
 
-// Initialize navigation
 initGidyNavigation();
 
 // =========================================================
