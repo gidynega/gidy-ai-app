@@ -164,6 +164,67 @@ function createId() {
 
 
 // =========================================================
+// GIDY AI — DEVICE & BROWSER BACK NAVIGATION
+// =========================================================
+
+const GIDY_NAV = {
+    initialized: false,
+    handlingPopstate: false
+};
+
+function initGidyNavigation() {
+
+    if (GIDY_NAV.initialized) return;
+
+    GIDY_NAV.initialized = true;
+
+    // Create initial navigation state
+    if (!history.state?.gidyAI) {
+        history.replaceState(
+            { gidyAI: true, screen: "chat" },
+            "",
+            location.href
+        );
+    }
+
+    // Handle Android and browser Back
+    window.addEventListener("popstate", () => {
+
+        // Close sidebar first
+        if (sidebar?.classList.contains("open")) {
+            closeSidebar();
+            return;
+        }
+
+        // Close profile dropdown
+        if (authDropdown && !authDropdown.hidden) {
+            authDropdown.hidden = true;
+            return;
+        }
+
+        // Close attachment menu
+        if (attachmentOptions && !attachmentOptions.hidden) {
+            attachmentOptions.hidden = true;
+            return;
+        }
+
+        // Return to the main chat state
+        if (!history.state?.gidyAI) {
+            history.replaceState(
+                { gidyAI: true, screen: "chat" },
+                "",
+                location.href
+            );
+        }
+
+    });
+
+}
+
+// Initialize navigation
+initGidyNavigation();
+
+// =========================================================
 // 4. SIDEBAR NAVIGATION
 // =========================================================
 
