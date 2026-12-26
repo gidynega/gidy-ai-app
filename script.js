@@ -393,34 +393,42 @@ function updateAccountInterface(user) {
 
 }
 
+// =========================================================
+// PROFILE MENU — BACK NAVIGATION
+// =========================================================
 
-// Open profile dropdown
-
+// Open and close profile menu
 profileMenuBtn?.addEventListener("click", e => {
 
     e.stopPropagation();
 
-    if (authDropdown) {
+    if (!authDropdown) return;
 
-        authDropdown.hidden =
-            !authDropdown.hidden;
+    if (authDropdown.hidden) {
+
+        openGidyOverlay("profile");
+
+        authDropdown.hidden = false;
+
+    } else {
+
+        closeGidyOverlay("profile");
 
     }
 
 });
 
-
-// Close profile dropdown outside
-
+// Close profile menu outside
 document.addEventListener("click", e => {
 
     if (
         authDropdown &&
+        !authDropdown.hidden &&
         !authDropdown.contains(e.target) &&
         !profileMenuBtn?.contains(e.target)
     ) {
 
-        authDropdown.hidden = true;
+        closeGidyOverlay("profile");
 
     }
 
