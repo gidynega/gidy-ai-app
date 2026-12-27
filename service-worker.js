@@ -1,9 +1,9 @@
 
 /* =================================
-   GIDY AI — SERVICE WORKER
+   GIDY AI — OFFLINE SERVICE WORKER
 ================================= */
 
-const CACHE_NAME = "gidy-ai-v1";
+const CACHE_NAME = "gidy-ai-v2";
 
 const APP_FILES = [
     "./",
@@ -15,71 +15,116 @@ const APP_FILES = [
     "./icons/icon-512.png"
 ];
 
-// Install application cache
+// INSTALL
 self.addEventListener("install", event => {
-
     event.waitUntil(
-        caches.open(CACHE_NAME).then(cache => {
-            return cache.addAll(APP_FILES);
-        })
-    );
+        (async () => {
+            const cache = await caches.open(CACHE_NAME);
 
-    self.skipWaiting();
+            // Cache files individually.
+            // One missing optional file won't break installation.
+            await Promise.all(
+                APP_FILES.map(async file => {
+                    try {
+                        const response = await fetch(file);
+
+                        if (response.ok) {
+                            await cache.put(file, response);
+                        }
+                    } catch (error) {
+                        // Continue if a file is unavailable.
+                    }
+                })
+            );
+
+            await self.skipWaiting();
+        })()
+    );
 });
 
-// Activate application
+// ACTIVATE
 self.addEventListener("activate", event => {
-
     event.waitUntil(
-        caches.keys().then(keys => {
-            return Promise.all(
+        (async () => {
+            const keys = await caches.keys();
+
+            await Promise.all(
                 keys
-                    .filter(key => key !== CACHE_NAME)
+                    .filter(key =>
+                        key.startsWith("gidy-ai-") &&
+                        key !== CACHE_NAME
+                    )
                     .map(key => caches.delete(key))
             );
-        })
-    );
 
-    self.clients.claim();
+            await self.clients.claim();
+        })()
+    );
 });
 
-// Handle network requests
+// FETCH
 self.addEventListener("fetch", event => {
 
-    if (event.request.method !== "GET") return;
+    const request = event.request;
 
-    const url = new URL(event.request.url);
+    if (request.method !== "GET") return;
+
+    const url = new URL(request.url);
 
     if (url.origin !== self.location.origin) return;
 
     event.respondWith(
-        fetch(event.request)
-            .then(response => {
+        (async () => {
+
+            try {
+
+                // Try the internet first.
+                const response = await fetch(request);
 
                 if (response.ok) {
-                    const copy = response.clone();
+                    const cache = await caches.open(CACHE_NAME);
 
-                    caches.open(CACHE_NAME).then(cache => {
-                        cache.put(event.request, copy);
-                    });
+                    await cache.put(request, response.clone());
                 }
 
                 return response;
-            })
-            .catch(async () => {
 
-                const cached = await caches.match(event.request);
+            } catch (error) {
 
-                if (cached) return cached;
+                // Use previously cached files.
+                const cached = await caches.match(request);
 
-                if (event.request.mode === "navigate") {
-                    return caches.match("./index.html");
+                if (cached) {
+                    return cached;
                 }
 
-                return new Response("Offline", {
-                    status: 503
-                });
-            })
+                // Always try to display the app itself
+                // when a page is opened offline.
+                if (request.mode === "navigate") {
+
+                    const appUrl = new URL(
+                        "./index.html",
+                        self.registration.scope
+                    );
+
+                    const app = await caches.match(appUrl.href);
+
+                    if (app) return app;
+                }
+
+                return new Response(
+                    "Gidy AI is offline. Please reconnect to the internet.",
+                    {
+                        status: 503,
+                        headers: {
+                            "Content-Type": "text/plain"
+                        }
+                    }
+                );
+
+            }
+
+        })()
     );
 
 });
